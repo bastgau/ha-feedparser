@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from custom_components.rss_feedparser.feedparser_wrapper import FeedClient
+from custom_components.rss_feedparser.feedparser_wrapper.client import REQUEST_TIMEOUT
 import pytest
 import requests
 
@@ -74,3 +75,19 @@ def test_fetch_raises_on_an_http_error(monkeypatch: pytest.MonkeyPatch) -> None:
 
     with pytest.raises(requests.HTTPError):
         FeedClient(user_agent="test").fetch("https://example.com/feed.xml")
+
+
+def test_fetch_sets_a_timeout(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Test that a request is never sent without a timeout."""
+    timeouts: list[float | None] = []
+    original_get = requests.Session.get
+
+    def spy_get(self: requests.Session, url: str, *args: Any, **kwargs: Any) -> requests.Response:
+        timeouts.append(kwargs.get("timeout"))
+        return original_get(self, url, *args, **kwargs)
+
+    monkeypatch.setattr(requests.Session, "get", spy_get)
+
+    FeedClient(user_agent="test").fetch(write_feed(tmp_path, ["first"]))
+
+    assert timeouts == [REQUEST_TIMEOUT]

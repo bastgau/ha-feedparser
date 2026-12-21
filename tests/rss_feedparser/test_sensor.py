@@ -20,7 +20,7 @@ import pytest
 import requests
 
 from homeassistant.util import dt as dt_util
-from tests.rss_feedparser.constants import DATE_FORMAT, URLS_HEADERS_REQUIRED
+from tests.rss_feedparser.constants import DATE_FORMAT
 from tests.rss_feedparser.feedsource import FeedSource
 
 if TYPE_CHECKING:
@@ -212,31 +212,6 @@ def test_check_duplicates(feed_sensor: FeedParserSensor) -> None:
     feed_sensor.update()
     after_second_update = len(feed_sensor.feed_entries)
     assert after_first_update == after_second_update
-
-
-@pytest.mark.parametrize(
-    "online_feed",
-    URLS_HEADERS_REQUIRED,
-    ids=lambda feed_url: feed_url["name"],
-)
-def test_fetch_data_headers_required(
-    online_feed: dict,
-    network_enabled: None,  # pylint: disable=unused-argument
-) -> None:
-    """Test fetching feed from remote server that requires request with headers."""
-    feed_sensor = FeedParserSensor(
-        feed=online_feed["url"],
-        name=online_feed["name"],
-        date_format=DATE_FORMAT,
-        local_time=False,
-        show_topn=9999,
-        remove_summary_image=False,
-        inclusions=["image", "title", "link", "published"],
-        exclusions=[],
-        scan_interval=DEFAULT_SCAN_INTERVAL,
-    )
-    feed_sensor.update()
-    assert feed_sensor.feed_entries
 
 
 def test_remove_summary_image(

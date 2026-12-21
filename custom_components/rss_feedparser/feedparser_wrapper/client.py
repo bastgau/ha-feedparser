@@ -17,6 +17,9 @@ from requests_file import FileAdapter
 if TYPE_CHECKING:
     from .entry import FeedEntry
 
+# Seconds. Without it, requests waits for a silent server as long as the server keeps the connection open.
+REQUEST_TIMEOUT = 30
+
 
 @dataclass(frozen=True)
 class ParsedFeed:
@@ -60,7 +63,7 @@ class FeedClient:  # pylint: disable=too-few-public-methods
         session = requests.Session()
         session.mount("file://", FileAdapter())
         session.headers.update({"User-Agent": self.user_agent})
-        response = session.get(url)
+        response = session.get(url, timeout=REQUEST_TIMEOUT)
         response.raise_for_status()
         parsed_feed = feedparser.parse(response.text)
         return ParsedFeed(entries=cast("list[FeedEntry]", parsed_feed.entries))
